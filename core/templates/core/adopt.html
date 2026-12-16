@@ -1,19 +1,22 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Adotar {{ animal.name }}</title>
-    <!-- Bootstrap CSS CDN -->
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
 </head>
+
 <body class="bg-light">
 
     <header class="bg-success text-white py-4 shadow-sm mb-4">
         <div class="container d-flex align-items-center">
-            <a href="{% url 'core:index' %}" class="btn btn-outline-light me-3"><i class="bi bi-arrow-left"></i> Voltar</a>
+            <a href="{% url 'core:index' %}" class="btn btn-outline-light me-3">
+                <i class="bi bi-arrow-left"></i> Voltar
+            </a>
             <h2 class="mb-0">Formulário de Adoção</h2>
         </div>
     </header>
@@ -21,42 +24,79 @@
     <main class="container mb-5">
         <div class="row justify-content-center">
             <div class="col-md-8 col-lg-6">
+
                 <div class="card shadow-sm border-0 border-top border-success border-4">
+
                     <div class="card-header bg-white pb-0 border-0 pt-4 text-center">
+
                         {% if animal.image_url %}
-                        <img src="{{ animal.image_url }}" alt="{{ animal.name }}" class="rounded-circle mb-3" style="width: 120px; height: 120px; object-fit: cover;">
+                        <img src="{{ animal.image_url }}"
+                             alt="{{ animal.name }}"
+                             class="rounded-circle mb-3"
+                             style="width: 120px; height: 120px; object-fit: cover;">
                         {% endif %}
-                        <h4 class="card-title text-success">Você quer adotar {{ animal.name }}?</h4>
-                        <p class="text-muted"><i class="bi bi-tag"></i> {{ animal.species }} | <i class="bi bi-calendar3"></i> {{ animal.age }}</p>
+
+                        <h4 class="card-title text-success">
+                            Você quer adotar {{ animal.name }}?
+                        </h4>
+
+                        <p class="text-muted">
+                            <i class="bi bi-tag"></i> {{ animal.species }} |
+                            <i class="bi bi-calendar3"></i> {{ animal.age }}
+                        </p>
+
                     </div>
+
                     <div class="card-body">
-                        <p class="card-text text-center mb-4">Preencha seus dados abaixo para analisarmos seu pedido de adoção.</p>
-                        
-                        <form method="POST">
+
+                        <p class="card-text text-center mb-4">
+                            Preencha seus dados abaixo para analisarmos seu pedido de adoção.
+                        </p>
+
+                        <form method="POST" id="adoption-form">
                             {% csrf_token %}
-                            
+
+                            <div id="form-message"></div>
+
                             <div class="mb-3">
-                                <label for="{{ form.name.id_for_label }}" class="form-label fw-bold">Nome Completo</label>
+                                <label for="{{ form.name.id_for_label }}" class="form-label fw-bold">
+                                    Nome Completo
+                                </label>
                                 {{ form.name }}
-                            </div>
-                            
-                            <div class="mb-3">
-                                <label for="{{ form.email.id_for_label }}" class="form-label fw-bold">E-mail</label>
-                                {{ form.email }}
-                            </div>
-                            
-                            <div class="mb-3">
-                                <label for="{{ form.phone.id_for_label }}" class="form-label fw-bold">Telefone</label>
-                                {{ form.phone }}
-                            </div>
-                            
-                            <div class="mb-4">
-                                <label for="{{ form.reason.id_for_label }}" class="form-label fw-bold">Por que deseja adotar este animal?</label>
-                                {{ form.reason }}
+                                <div class="text-danger small" id="error-name"></div>
                             </div>
 
-                            <button type="submit" class="btn btn-success w-100 py-2 fw-bold"><i class="bi bi-heart-fill"></i> Solicitar Adoção</button>
+                            <div class="mb-3">
+                                <label for="{{ form.email.id_for_label }}" class="form-label fw-bold">
+                                    E-mail
+                                </label>
+                                {{ form.email }}
+                                <div class="text-danger small" id="error-email"></div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="{{ form.phone.id_for_label }}" class="form-label fw-bold">
+                                    Telefone
+                                </label>
+                                {{ form.phone }}
+                                <div class="text-danger small" id="error-phone"></div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="{{ form.reason.id_for_label }}" class="form-label fw-bold">
+                                    Por que deseja adotar este animal?
+                                </label>
+                                {{ form.reason }}
+                                <div class="text-danger small" id="error-reason"></div>
+                            </div>
+
+                            <button type="submit" id="submit-button"
+                                    class="btn btn-success w-100 py-2 fw-bold">
+                                <i class="bi bi-heart-fill"></i> Solicitar Adoção
+                            </button>
+
                         </form>
+
                     </div>
                 </div>
             </div>
@@ -69,7 +109,90 @@
         </div>
     </footer>
 
-    <!-- Bootstrap JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const form = document.getElementById('adoption-form');
+
+        form.addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            const button = document.getElementById('submit-button');
+            const message = document.getElementById('form-message');
+
+            // Limpa mensagens anteriores
+            message.innerHTML = '';
+
+            document.querySelectorAll('[id^="error-"]').forEach(element => {
+                element.innerHTML = '';
+            });
+
+            button.disabled = true;
+            button.innerHTML = 'Enviando...';
+
+            fetch(window.location.href, {
+                method: 'POST',
+                body: new FormData(form),
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json().then(data => ({
+                status: response.status,
+                data: data
+            })))
+            .then(result => {
+
+                if (result.data.success) {
+
+                    message.innerHTML = `
+                        <div class="alert alert-success">
+                            ${result.data.message}
+                        </div>
+                    `;
+
+                    form.reset();
+
+                    setTimeout(() => {
+                        window.location.href = result.data.redirect_url;
+                    }, 2000);
+
+                } else {
+
+                    for (const field in result.data.errors) {
+                        const errorElement = document.getElementById('error-' + field);
+
+                        if (errorElement) {
+                            errorElement.innerHTML =
+                                result.data.errors[field].join('<br>');
+                        }
+                    }
+
+                    message.innerHTML = `
+                        <div class="alert alert-danger">
+                            Verifique os campos e corrija os erros.
+                        </div>
+                    `;
+
+                    button.disabled = false;
+                    button.innerHTML = '<i class="bi bi-heart-fill"></i> Solicitar Adoção';
+                }
+
+            })
+            .catch(error => {
+                message.innerHTML = `
+                    <div class="alert alert-danger">
+                        Ocorreu um erro ao enviar sua solicitação. Tente novamente.
+                    </div>
+                `;
+
+                button.disabled = false;
+                button.innerHTML = '<i class="bi bi-heart-fill"></i> Solicitar Adoção';
+
+                console.error(error);
+            });
+        });
+    </script>
+
 </body>
 </html>
